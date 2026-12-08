@@ -3151,3 +3151,190 @@ width: 35px;
 height: 35px;
 }
 }
+
+
+/* =========================================================
+   TASKFLOW VISUAL REFRESH — styling only, no app logic changes
+   ========================================================= */
+:root {
+  --bg: #0b1020;
+  --surface: #121a2d;
+  --surface-2: #18233a;
+  --surface-3: #202d47;
+  --primary: #7c5cff;
+  --primary-hover: #967fff;
+  --text-primary: #f4f6ff;
+  --text-secondary: #b6bfd5;
+  --text-muted: #8290ad;
+  --border: rgba(160, 177, 220, .14);
+  --border-light: rgba(160, 177, 220, .22);
+  --success: #36d6a0;
+  --warning: #ffc76a;
+  --danger: #ff7187;
+  --shadow: 0 24px 70px rgba(0, 0, 0, .34);
+  --shadow-soft: 0 12px 34px rgba(0, 0, 0, .22);
+}
+
+html, body {
+  background-color: var(--bg);
+}
+
+body {
+  background-image:
+    radial-gradient(ellipse at 8% 4%, rgba(124, 92, 255, .17), transparent 34%),
+    radial-gradient(ellipse at 92% 12%, rgba(37, 211, 190, .10), transparent 30%),
+    linear-gradient(145deg, #0b1020 0%, #0e1528 52%, #10182a 100%);
+  background-attachment: fixed;
+}
+
+.app-layout {
+  background: transparent;
+}
+
+.sidebar {
+  background: linear-gradient(180deg, rgba(18, 26, 45, .98), rgba(14, 21, 38, .98));
+  border-right: 1px solid rgba(160, 177, 220, .13);
+  box-shadow: 12px 0 40px rgba(0, 0, 0, .12);
+}
+
+.logo-mark, .navbar-logo, .auth-logo {
+  background: linear-gradient(135deg, #8065ff, #35cfc0);
+  box-shadow: 0 9px 26px rgba(111, 93, 255, .28);
+}
+
+.sidebar-link {
+  border-radius: 12px;
+  transition: background .22s ease, color .22s ease, transform .22s ease, box-shadow .22s ease;
+}
+
+.sidebar-link:hover {
+  background: rgba(124, 92, 255, .12);
+  transform: translateX(3px);
+}
+
+.sidebar-link.active {
+  background: linear-gradient(100deg, rgba(124, 92, 255, .23), rgba(53, 207, 192, .09));
+  box-shadow: inset 3px 0 #8b75ff;
+  color: #fff;
+}
+
+.sidebar-link.active .sidebar-icon {
+  color: #9c8aff;
+}
+
+.btn-primary, .hero-action {
+  background: linear-gradient(115deg, #7658f5, #3bbfb7);
+  box-shadow: 0 9px 24px rgba(104, 92, 245, .24);
+  transition: transform .22s ease, box-shadow .22s ease, filter .22s ease;
+}
+
+.btn-primary:hover:not(:disabled), .hero-action:hover {
+  background: linear-gradient(115deg, #8d75ff, #51d5ca);
+  box-shadow: 0 13px 30px rgba(104, 92, 245, .32);
+  transform: translateY(-2px);
+  filter: saturate(1.08);
+}
+
+.btn-secondary, .outline-action {
+  background: rgba(255, 255, 255, .035);
+  border-color: var(--border-light);
+  color: var(--text-secondary);
+}
+
+.outline-action:hover {
+  border-color: rgba(124, 92, 255, .55);
+  background: rgba(124, 92, 255, .12);
+  color: #c9bdff;
+}
+
+.auth-page {
+  background:
+    radial-gradient(circle at 15% 20%, rgba(124, 92, 255, .19), transparent 34%),
+    radial-gradient(circle at 85% 82%, rgba(53, 207, 192, .15), transparent 32%),
+    #0b1020;
+}
+
+.auth-glow-one { background: #8065ff; }
+.auth-glow-two { background: #35cfc0; }
+
+.auth-card {
+  border-color: rgba(170, 184, 230, .2);
+  background: linear-gradient(145deg, rgba(24, 34, 57, .94), rgba(17, 25, 43, .96));
+  box-shadow: 0 28px 90px rgba(0, 0, 0, .42), 0 0 55px rgba(124, 92, 255, .09);
+}
+
+.auth-eyebrow, .section-label { color: #a99aff; }
+.auth-switch a { color: #9d8aff; }
+.auth-switch a:hover { color: #c1b5ff; }
+
+.form-group input, .form-group textarea, .form-group select {
+  background: rgba(8, 14, 28, .72);
+  border-color: rgba(160, 177, 220, .2);
+}
+
+.form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+  border-color: rgba(139, 117, 255, .8);
+  box-shadow: 0 0 0 3px rgba(124, 92, 255, .14);
+}
+
+.navbar {
+  background: rgba(13, 20, 36, .72);
+  border-bottom: 1px solid rgba(160, 177, 220, .13);
+  backdrop-filter: blur(18px);
+}
+
+.navbar-avatar {
+  background: linear-gradient(135deg, #8065ff, #35cfc0);
+  color: white;
+}
+
+.connection-status .status-dot {
+  box-shadow: 0 0 12px currentColor;
+}
+
+.task-card, .project-card, .stat-card, .dashboard-card, .auth-card {
+  animation: softRise .55s cubic-bezier(.2, .75, .25, 1) both;
+}
+
+.task-card, .project-card, .stat-card {
+  border-color: rgba(160, 177, 220, .14);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, .12);
+  transition: transform .24s ease, border-color .24s ease, box-shadow .24s ease;
+}
+
+.task-card:hover, .project-card:hover, .stat-card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(139, 117, 255, .42);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, .2), 0 0 24px rgba(124, 92, 255, .07);
+}
+
+button, a, input, textarea, select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
+  outline: 2px solid #9d8aff;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: rgba(124, 92, 255, .42);
+}
+
+::-webkit-scrollbar-track { background: #0b1020; }
+::-webkit-scrollbar-thumb { background: #394463; }
+::-webkit-scrollbar-thumb:hover { background: #58658b; }
+
+@keyframes softRise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+}
