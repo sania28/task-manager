@@ -37,7 +37,7 @@ try {
   navigate('/dashboard')
 } catch (err) {
   setError(
-    err.response?.data?.error || 'Could not create account'
+    err.response?.data?.message || 'Could not create account'
   )
 } finally {
   setLoading(false)
@@ -124,15 +124,15 @@ return ( <div className="auth-page"> <div className="auth-background-glow auth-g
             name="password"
             value={form.password}
             onChange={handleChange}
-            placeholder="At least 6 characters"
+            placeholder="At least 8 characters"
             autoComplete="new-password"
-            minLength={6}
+            minLength={8}
             required
           />
         </div>
 
         <small className="input-hint">
-          Use at least 6 characters for your password.
+          Use at least 8 characters for your password.
         </small>
       </div>
 
