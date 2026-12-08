@@ -35,7 +35,7 @@ const taskSchema = new mongoose.Schema(
       index: true
     }
   },
-  { timestamps: true }
+  { timestamps: true, toJSON: { virtuals: true }, toObject: { virtuals: true } }
 );
 
 module.exports = mongoose.model("Task", taskSchema);
