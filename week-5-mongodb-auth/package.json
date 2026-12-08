@@ -1,0 +1,19 @@
+{
+  "name": "week-5-mongodb-auth",
+  "version": "1.0.0",
+  "description": "Week 5 MongoDB and Mongoose CRUD API for the Next Gen Software Hub internship",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.7"
+  }
+}
