@@ -3748,3 +3748,39 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   body::before { animation: none !important; }
 }
+
+
+/* Dashboard task search and sorting — frontend only */
+.task-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+.task-search-input,
+.task-sort-select {
+  min-height: 42px;
+  border: 1px solid rgba(168, 85, 247, .28);
+  border-radius: 12px;
+  padding: 0 13px;
+  color: #f5f3ff;
+  background: rgba(18, 13, 31, .88);
+  outline: none;
+  font: inherit;
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.task-search-input { width: min(230px, 100%); }
+.task-search-input::placeholder { color: #a79bbd; }
+.task-search-input:focus,
+.task-sort-select:focus {
+  border-color: #a855f7;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, .16);
+}
+.task-search-input:hover,
+.task-sort-select:hover { border-color: rgba(192, 132, 252, .65); }
+@media (max-width: 700px) {
+  .task-toolbar { align-items: stretch; flex-direction: column; }
+  .task-tools { width: 100%; margin-left: 0; }
+  .task-search-input { flex: 1; min-width: 0; }
+  .task-sort-select { max-width: 48%; }
+}
