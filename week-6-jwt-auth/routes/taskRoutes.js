@@ -24,6 +24,20 @@ router.get("/", async (req, res) => {
   }
 });
 
+// Fetch one task only when it belongs to the signed-in user.
+router.get("/:id", async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: "Invalid task ID." });
+    }
+    const task = await Task.findOne({ _id: req.params.id, ownerId: req.userId });
+    if (!task) return res.status(404).json({ message: "Task not found." });
+    return res.json(task);
+  } catch {
+    return res.status(500).json({ message: "Unable to fetch task." });
+  }
+});
+
 // Create a task for the signed-in user.
 router.post("/", async (req, res) => {
   try {
