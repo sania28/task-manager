@@ -59,7 +59,6 @@ return ( <nav className="navbar"> <div className="navbar-left"> <div className="
 
       <div className="navbar-user-info">
         <strong>{displayName}</strong>
-        <span>Workspace member</span>
       </div>
     </div>
 
