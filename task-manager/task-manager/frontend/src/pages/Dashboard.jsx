@@ -287,6 +287,67 @@ return ( <div className="app-layout"> <Sidebar />
             </div>
           </div>
         </div>
+
+        <div className="analytics-grid">
+          <div className="analytics-card status-analytics">
+            <div className="analytics-heading">
+              <div>
+                <span className="section-label">TASK INSIGHTS</span>
+                <h3>Task status</h3>
+              </div>
+              <span className="analytics-caption">{totalTasks} total</span>
+            </div>
+
+            <div className="status-chart-layout">
+              <div
+                className="status-donut"
+                style={{
+                  '--todo-share': `${totalTasks ? (todoTasks / totalTasks) * 100 : 0}%`,
+                  '--progress-share': `${totalTasks ? (progressTasks / totalTasks) * 100 : 0}%`,
+                  '--done-share': `${totalTasks ? (doneTasks / totalTasks) * 100 : 0}%`,
+                }}
+                role="img"
+                aria-label={`Task status: ${todoTasks} to do, ${progressTasks} in progress, ${doneTasks} completed`}
+              >
+                <div className="status-donut-center">
+                  <strong>{completion}%</strong>
+                  <span>Complete</span>
+                </div>
+              </div>
+
+              <div className="status-legend">
+                <div><span className="legend-dot todo-dot"></span><span>To do</span><strong>{todoTasks}</strong></div>
+                <div><span className="legend-dot progress-dot"></span><span>In progress</span><strong>{progressTasks}</strong></div>
+                <div><span className="legend-dot done-dot"></span><span>Completed</span><strong>{doneTasks}</strong></div>
+              </div>
+            </div>
+          </div>
+
+          <div className="analytics-card">
+            <div className="analytics-heading">
+              <div>
+                <span className="section-label">OVERVIEW</span>
+                <h3>Task breakdown</h3>
+              </div>
+              <span className="analytics-caption">By status</span>
+            </div>
+
+            <div className="bar-chart">
+              <div className="bar-row">
+                <div className="bar-label"><span>To do</span><strong>{todoTasks}</strong></div>
+                <div className="bar-track"><span className="bar-fill todo-fill" style={{ width: `${totalTasks ? (todoTasks / totalTasks) * 100 : 0}%` }} /></div>
+              </div>
+              <div className="bar-row">
+                <div className="bar-label"><span>In progress</span><strong>{progressTasks}</strong></div>
+                <div className="bar-track"><span className="bar-fill progress-fill" style={{ width: `${totalTasks ? (progressTasks / totalTasks) * 100 : 0}%` }} /></div>
+              </div>
+              <div className="bar-row">
+                <div className="bar-label"><span>Completed</span><strong>{doneTasks}</strong></div>
+                <div className="bar-track"><span className="bar-fill done-fill" style={{ width: `${totalTasks ? (doneTasks / totalTasks) * 100 : 0}%` }} /></div>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <section className="tasks-section">
