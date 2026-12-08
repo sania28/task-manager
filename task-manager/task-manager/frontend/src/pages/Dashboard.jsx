@@ -33,6 +33,8 @@ const navigate = useNavigate()
 
 const [tasks, setTasks] = useState([])
 const [filter, setFilter] = useState('ALL')
+const [taskSearch, setTaskSearch] = useState('')
+const [taskSort, setTaskSort] = useState('newest')
 const [loading, setLoading] = useState(true)
 const [error, setError] = useState('')
 const [showForm, setShowForm] = useState(false)
@@ -198,10 +200,14 @@ totalTasks > 0
 ? Math.round((doneTasks / totalTasks) * 100)
 : 0
 
-const visibleTasks =
-filter === 'ALL'
-? tasks
-: tasks.filter((task) => task.status === filter)
+const visibleTasks = tasks
+  .filter((task) => filter === 'ALL' || task.status === filter)
+  .filter((task) => `${task.title || ''} ${task.description || ''}`.toLowerCase().includes(taskSearch.toLowerCase().trim()))
+  .sort((a, b) => {
+    if (taskSort === 'title') return (a.title || '').localeCompare(b.title || '')
+    if (taskSort === 'completed') return Number(b.status === 'DONE') - Number(a.status === 'DONE')
+    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+  })
 
 return ( <div className="app-layout"> <Sidebar />
 
@@ -370,6 +376,26 @@ return ( <div className="app-layout"> <Sidebar />
         </div>
 
         <div className="task-toolbar">
+          <div className="task-tools">
+            <input
+              className="task-search-input"
+              type="search"
+              placeholder="Search tasks..."
+              value={taskSearch}
+              onChange={(event) => setTaskSearch(event.target.value)}
+              aria-label="Search tasks"
+            />
+            <select
+              className="task-sort-select"
+              value={taskSort}
+              onChange={(event) => setTaskSort(event.target.value)}
+              aria-label="Sort tasks"
+            >
+              <option value="newest">Newest first</option>
+              <option value="title">Title A–Z</option>
+              <option value="completed">Completed first</option>
+            </select>
+          </div>
           <div className="filters">
             {FILTERS.map((item) => (
               <button
