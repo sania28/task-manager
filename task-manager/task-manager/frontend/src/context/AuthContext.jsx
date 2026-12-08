@@ -8,40 +8,31 @@ export function AuthProvider({ children }) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    try {
-      const token = localStorage.getItem('token')
-      const storedUser = localStorage.getItem('user')
-      if (token && storedUser) setUser(JSON.parse(storedUser))
-    } catch {
-      localStorage.removeItem('token')
-      localStorage.removeItem('user')
-    } finally {
-      setLoading(false)
+    const token = localStorage.getItem('token')
+    const storedUser = localStorage.getItem('user')
+    if (token && storedUser) {
+      setUser(JSON.parse(storedUser))
     }
-  }, [])
-
-  const saveSession = useCallback((data) => {
-    const account = {
-      id: data.user.id,
-      fullName: data.user.name,
-      name: data.user.name,
-      email: data.user.email,
-    }
-    localStorage.setItem('token', data.token)
-    localStorage.setItem('user', JSON.stringify(account))
-    setUser(account)
-    return account
+    setLoading(false)
   }, [])
 
   const login = useCallback(async (email, password) => {
     const { data } = await authApi.login({ email, password })
-    return saveSession(data)
-  }, [saveSession])
+    const loggedInUser = { id: data.userId, fullName: data.fullName, email: data.email }
+    localStorage.setItem('token', data.token)
+    localStorage.setItem('user', JSON.stringify(loggedInUser))
+    setUser(loggedInUser)
+    return loggedInUser
+  }, [])
 
   const register = useCallback(async (fullName, email, password) => {
-    const { data } = await authApi.register({ name: fullName, email, password })
-    return saveSession(data)
-  }, [saveSession])
+    const { data } = await authApi.register({ fullName, email, password })
+    const newUser = { id: data.userId, fullName: data.fullName, email: data.email }
+    localStorage.setItem('token', data.token)
+    localStorage.setItem('user', JSON.stringify(newUser))
+    setUser(newUser)
+    return newUser
+  }, [])
 
   const logout = useCallback(() => {
     localStorage.removeItem('token')

@@ -1,33 +1,56 @@
-# Week 7–8 — MERN Full-Stack Integration
+# Week 7 – MERN Integration
 
-The existing TaskFlow React interface is reused for this assignment. Do not start or deploy the standalone scaffold in this folder; it is retained only as the original Week 7 experiment.
+## Goal
+Connect a React frontend to the Express + MongoDB JWT authentication API created in Week 6.
 
-## Active frontend
-`task-manager/task-manager/frontend`
+## Current scope
+- React 18 + Vite frontend scaffold
+- Login form connected to `POST /api/auth/login`
+- Signup form connected to `POST /api/auth/signup`
+- JWT saved in browser localStorage
+- Protected session check through `GET /api/auth/me`
+- Logout clears the local token
 
-## Express + MongoDB backend
-`week-6-jwt-auth`
+## Project layout
+```
+week-7-mern-integration/
+├── README.md
+└── frontend/
+    ├── src/
+    │   ├── App.jsx
+    │   ├── App.css
+    │   └── main.jsx
+    ├── .env.example
+    ├── index.html
+    ├── package.json
+    └── vite.config.js
+```
 
-The Week 6 Express API now includes:
-- JWT signup, login, and protected profile endpoint
-- Authenticated task list, create, update, and delete endpoints
-- MongoDB task records scoped to the signed-in user
+## Run the frontend in Codespaces
+1. Start the Week 6 API in its terminal:
+   ```bash
+   cd /workspaces/task-manager/week-6-jwt-auth
+   npm run dev
+   ```
+2. Open a second terminal and enter:
+   ```bash
+   cd /workspaces/task-manager/week-7-mern-integration/frontend
+   npm install
+   cp .env.example .env
+   ```
+3. Set `VITE_API_BASE_URL` in `.env` to the forwarded HTTPS URL for port 5002. Do not add a trailing slash.
+4. Start Vite:
+   ```bash
+   npm run dev
+   ```
+5. Make port 5173 public if prompted, then open its forwarded URL.
 
-## API endpoints
+## API routes used
 - `POST /api/auth/signup`
 - `POST /api/auth/login`
-- `GET /api/auth/me`
-- `GET /api/tasks`
-- `POST /api/tasks`
-- `GET /api/tasks/:id` is not implemented; use the task list for the current dashboard.
-- `PUT /api/tasks/:id`
-- `DELETE /api/tasks/:id`
+- `GET /api/auth/me` with `Authorization: Bearer <token>`
 
-All task endpoints require `Authorization: Bearer <token>`.
+The Week 6 backend uses `/signup` (not `/register`).
 
-## Run in Codespaces
-1. Start the Express API from `week-6-jwt-auth` on port 5002.
-2. In the existing TaskFlow frontend directory, set `VITE_API_BASE_URL` to the forwarded HTTPS URL for port 5002 (no trailing slash).
-3. Start the existing frontend from `task-manager/task-manager/frontend` on port 5173.
-
-Keep these changes on `week-7-safe-integration` until login, task creation, editing, status changes, deletion, and user-to-user task isolation are tested. Do not merge into `main` or change the live Render environment before verification.
+## Next
+Week 8 will add authenticated task CRUD endpoints and connect the task dashboard to them.
