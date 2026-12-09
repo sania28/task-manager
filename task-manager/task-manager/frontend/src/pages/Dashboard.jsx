@@ -1,592 +1,145 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-
 import Navbar from '../components/Navbar'
 import Sidebar from '../components/Sidebar'
-import TaskCard from '../components/TaskCard'
 import TaskForm from '../components/TaskForm'
-
 import { taskApi } from '../services/api'
-import {
-connectTaskSocket,
-disconnectTaskSocket,
-} from '../services/socket'
-
+import { connectTaskSocket, disconnectTaskSocket } from '../services/socket'
 import { useAuth } from '../context/AuthContext'
 
-const FILTERS = [
-{ key: 'ALL', label: 'All' },
-{ key: 'TODO', label: 'To Do' },
-{ key: 'IN_PROGRESS', label: 'In Progress' },
-{ key: 'DONE', label: 'Done' },
+const columns = [
+  { key: 'TODO', title: 'To Do', tone: 'todo', icon: '○' },
+  { key: 'IN_PROGRESS', title: 'In Progress', tone: 'progress', icon: '◷' },
+  { key: 'DONE', title: 'Done', tone: 'done', icon: '✓' },
 ]
-
-const NEXT_STATUS = {
-TODO: 'IN_PROGRESS',
-IN_PROGRESS: 'DONE',
-DONE: 'TODO',
-}
+const shortDate = (value) => value ? new Date(value).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''
 
 export default function Dashboard() {
-const { user } = useAuth()
-const navigate = useNavigate()
+  const { user } = useAuth()
+  const navigate = useNavigate()
+  const [tasks, setTasks] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [connected, setConnected] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [editingTask, setEditingTask] = useState(null)
+  const [quickTitle, setQuickTitle] = useState('')
+  const [range, setRange] = useState('Week')
 
-const [tasks, setTasks] = useState([])
-const [filter, setFilter] = useState('ALL')
-const [taskSearch, setTaskSearch] = useState('')
-const [taskSort, setTaskSort] = useState('newest')
-const [loading, setLoading] = useState(true)
-const [error, setError] = useState('')
-const [showForm, setShowForm] = useState(false)
-const [editingTask, setEditingTask] = useState(null)
-const [connected, setConnected] = useState(false)
+  const displayName = user?.fullName || user?.name || 'there'
+  const loadTasks = useCallback(async () => {
+    setLoading(true); setError('')
+    try { const { data } = await taskApi.getAll(); setTasks(Array.isArray(data) ? data : []) }
+    catch { setError('Could not load tasks. Please refresh the page.') }
+    finally { setLoading(false) }
+  }, [])
 
-const displayName = user?.fullName || user?.name || 'User'
+  useEffect(() => { loadTasks() }, [loadTasks])
+  useEffect(() => {
+    if (!user) return
+    connectTaskSocket(user.id, (event) => {
+      setTasks((current) => {
+        if (event.type === 'CREATED') return current.some(t => t.id === event.task.id) ? current : [event.task, ...current]
+        if (event.type === 'UPDATED') return current.map(t => t.id === event.task.id ? event.task : t)
+        if (event.type === 'DELETED') return current.filter(t => t.id !== event.taskId)
+        return current
+      })
+    }, setConnected)
+    return () => disconnectTaskSocket()
+  }, [user])
 
-const loadTasks = useCallback(async () => {
-setLoading(true)
-setError('')
-
-try {
-  const { data } = await taskApi.getAll()
-  setTasks(data)
-} catch (err) {
-  setError('Could not load tasks')
-} finally {
-  setLoading(false)
-}
-
-}, [])
-
-useEffect(() => {
-loadTasks()
-}, [loadTasks])
-
-useEffect(() => {
-if (!user) return
-
-connectTaskSocket(
-  user.id,
-  (event) => {
-    setTasks((current) => {
-      if (event.type === 'CREATED') {
-        if (
-          current.some(
-            (task) => task.id === event.task.id
-          )
-        ) {
-          return current
-        }
-
-        return [event.task, ...current]
+  const total = tasks.length
+  const done = tasks.filter(t => t.status === 'DONE').length
+  const todo = tasks.filter(t => t.status === 'TODO').length
+  const progress = tasks.filter(t => t.status === 'IN_PROGRESS').length
+  const completion = total ? Math.round(done / total * 100) : 0
+  const recent = useMemo(() => [...tasks].sort((a,b) => new Date(b.updatedAt || b.createdAt || 0) - new Date(a.updatedAt || a.createdAt || 0)).slice(0,4), [tasks])
+  const activityText = (task) => task.status === 'DONE' ? 'Completed' : task.status === 'IN_PROGRESS' ? 'Moved to In Progress' : 'Task in To Do'
+  const openCreate = () => { setEditingTask(null); setShowForm(true) }
+  const saveTask = async (data) => {
+    try {
+      if (editingTask) {
+        const { data: updated } = await taskApi.update(editingTask.id, data)
+        setTasks(current => current.map(t => t.id === updated.id ? updated : t))
+      } else {
+        const { data: created } = await taskApi.create(data)
+        setTasks(current => [created, ...current])
       }
-
-      if (event.type === 'UPDATED') {
-        return current.map((task) =>
-          task.id === event.task.id
-            ? event.task
-            : task
-        )
-      }
-
-      if (event.type === 'DELETED') {
-        return current.filter(
-          (task) => task.id !== event.taskId
-        )
-      }
-
-      return current
-    })
-  },
-  (isConnected) => setConnected(isConnected)
-)
-
-return () => disconnectTaskSocket()
-
-}, [user])
-
-const openCreateForm = () => {
-setEditingTask(null)
-setShowForm(true)
-}
-
-const openEditForm = (task) => {
-setEditingTask(task)
-setShowForm(true)
-}
-
-const handleSubmit = async (formData) => {
-setError('')
-
-try {
-  if (editingTask) {
-    const { data } = await taskApi.update(
-      editingTask.id,
-      formData
-    )
-
-    setTasks((current) =>
-      current.map((task) =>
-        task.id === data.id ? data : task
-      )
-    )
-  } else {
-    const { data } = await taskApi.create(formData)
-
-    setTasks((current) => [data, ...current])
+      setShowForm(false); setEditingTask(null); setQuickTitle('')
+    } catch { setError('Could not save task. Please try again.') }
+  }
+  const quickAdd = async (event) => {
+    event.preventDefault()
+    if (!quickTitle.trim()) return
+    await saveTask({ title: quickTitle.trim(), description: '', status: 'TODO' })
+  }
+  const moveTask = async (task, status) => {
+    if (task.status === status) return
+    try {
+      const { data } = await taskApi.update(task.id, { ...task, status })
+      setTasks(current => current.map(t => t.id === data.id ? data : t))
+    } catch { setError('Could not update task status.') }
   }
 
-  setShowForm(false)
-  setEditingTask(null)
-} catch (err) {
-  setError('Could not save task')
-}
-
-}
-
-const handleDelete = async (task) => {
-if (!window.confirm(`Delete "${task.title}"?`)) {
-return
-}
-
-try {
-  await taskApi.remove(task.id)
-
-  setTasks((current) =>
-    current.filter((item) => item.id !== task.id)
-  )
-} catch (err) {
-  setError('Could not delete task')
-}
-
-}
-
-const handleToggleStatus = async (task) => {
-try {
-const nextStatus = NEXT_STATUS[task.status]
-
-  const { data } = await taskApi.update(task.id, {
-    ...task,
-    status: nextStatus,
-  })
-
-  setTasks((current) =>
-    current.map((item) =>
-      item.id === data.id ? data : item
-    )
-  )
-} catch (err) {
-  setError('Could not update task')
-}
-
-}
-
-const totalTasks = tasks.length
-
-const todoTasks = tasks.filter(
-(task) => task.status === 'TODO'
-).length
-
-const progressTasks = tasks.filter(
-(task) => task.status === 'IN_PROGRESS'
-).length
-
-const doneTasks = tasks.filter(
-(task) => task.status === 'DONE'
-).length
-
-const completion =
-totalTasks > 0
-? Math.round((doneTasks / totalTasks) * 100)
-: 0
-
-const visibleTasks = tasks
-  .filter((task) => filter === 'ALL' || task.status === filter)
-  .filter((task) => `${task.title || ''} ${task.description || ''}`.toLowerCase().includes(taskSearch.toLowerCase().trim()))
-  .sort((a, b) => {
-    if (taskSort === 'title') return (a.title || '').localeCompare(b.title || '')
-    if (taskSort === 'completed') return Number(b.status === 'DONE') - Number(a.status === 'DONE')
-    return new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
-  })
-
-return ( <div className="app-layout"> <Sidebar />
-
-  <main className="main-content">
+  return <div className="app-layout tf-app"><Sidebar /><main className="main-content tf-main">
     <Navbar connected={connected} />
-
-    <div className="dashboard-page">
-      <section className="dashboard-hero">
-        <div className="hero-content">
-          <span className="hero-badge">
-            TASKFLOW WORKSPACE
-          </span>
-
-          <h2>
-            Welcome back, {displayName} 👋
-          </h2>
-
-          <p>
-            Organize your work, track your progress and
-            complete your tasks one step at a time.
-          </p>
+    <div className="tf-dashboard">
+      <header className="tf-welcome">
+        <div className="tf-orbit tf-orbit-one" /><div className="tf-orbit tf-orbit-two" />
+        <div><span className="tf-eyebrow">YOUR PERSONAL WORKSPACE</span>
+          <h1>Good {new Date().getHours() < 12 ? 'Morning' : new Date().getHours() < 17 ? 'Afternoon' : 'Evening'}, <em>{displayName.split(' ')[0]}!</em> 👋</h1>
+          <p>Let's make today productive and achieve your goals!</p>
         </div>
+        <div className="tf-date-pill">▦ {new Date().toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric', year:'numeric' })}</div>
+      </header>
 
-        <button
-          type="button"
-          className="hero-action"
-          onClick={openCreateForm}
-        >
-          <span>+</span>
-          New Task
-        </button>
+      {error && <div className="tf-error">{error}</div>}
+      <section className="tf-stats">
+        <article className="tf-stat stat-violet"><span className="tf-stat-icon">✓</span><div><small>Total Tasks</small><strong>{total}</strong><label>All your tasks</label></div><b>✦</b></article>
+        <article className="tf-stat stat-blue"><span className="tf-stat-icon">◉</span><div><small>Completed</small><strong>{done}</strong><label>{completion}% of total</label></div><b>↗</b></article>
+        <article className="tf-stat stat-amber"><span className="tf-stat-icon">◷</span><div><small>Pending</small><strong>{todo}</strong><label>Waiting to start</label></div><b>✦</b></article>
+        <article className="tf-stat stat-pink"><span className="tf-stat-icon">⚡</span><div><small>In Progress</small><strong>{progress}</strong><label>Currently active</label></div><b>↗</b></article>
+        <article className="tf-stat stat-purple"><span className="tf-stat-icon">♛</span><div><small>Productivity</small><strong>{completion}%</strong><label>Completion rate</label></div><b>✦</b></article>
       </section>
 
-      <section className="overview-section">
-        <div className="section-heading">
-          <div>
-            <span className="section-label">
-              OVERVIEW
-            </span>
-
-            <h3>Your productivity</h3>
+      <section className="tf-middle">
+        <article className="tf-panel tf-progress-panel">
+          <div className="tf-panel-heading"><div><span className="tf-eyebrow">ANALYTICS</span><h2>Your Progress</h2></div>
+            <div className="tf-range">{['Week','Month','Year'].map(item => <button key={item} className={range === item ? 'active' : ''} onClick={() => setRange(item)}>{item}</button>)}</div>
           </div>
-
-          <span className="completion-text">
-            {completion}% completed
-          </span>
-        </div>
-
-        <div className="stats-grid">
-          <div className="stat-card stat-card-total">
-            <div className="stat-icon">▣</div>
-
-            <div>
-              <span>Total Tasks</span>
-              <strong>{totalTasks}</strong>
-            </div>
+          <div className="tf-chart-area">
+            <div className="tf-donut" style={{'--done': total ? done/total*100 : 0, '--progress': total ? progress/total*100 : 0}}><div><strong>{completion}%</strong><span>Completed</span></div></div>
+            <div className="tf-legend"><p><i className="legend-done"/>Completed <b>{done}</b></p><p><i className="legend-progress"/>In Progress <b>{progress}</b></p><p><i className="legend-todo"/>To Do <b>{todo}</b></p><small>{total} tasks in your workspace</small></div>
+            <div className="tf-bars">{columns.map(col => { const value = tasks.filter(t => t.status === col.key).length; return <div className="tf-bar-wrap" key={col.key}><strong>{value}</strong><div className="tf-bar-track"><i className={col.tone} style={{height: total ? Math.max(value/total*100, value ? 8 : 0)+'%' : '0%'}}/></div><span>{col.title}</span></div> })}</div>
           </div>
+          <div className="tf-progress-foot"><span>✦ Keep your momentum going</span><b>{completion}% complete</b></div>
+        </article>
 
-          <div className="stat-card">
-            <div className="stat-icon">○</div>
-
-            <div>
-              <span>To Do</span>
-              <strong>{todoTasks}</strong>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-icon">◐</div>
-
-            <div>
-              <span>In Progress</span>
-              <strong>{progressTasks}</strong>
-            </div>
-          </div>
-
-          <div className="stat-card">
-            <div className="stat-icon">✓</div>
-
-            <div>
-              <span>Completed</span>
-              <strong>{doneTasks}</strong>
-            </div>
-          </div>
-        </div>
-
-        <div className="analytics-grid">
-          <div className="analytics-card status-analytics">
-            <div className="analytics-heading">
-              <div>
-                <span className="section-label">TASK INSIGHTS</span>
-                <h3>Progress ring</h3>
-              </div>
-              <span className="analytics-caption">{totalTasks} total</span>
-            </div>
-
-            <div className="status-chart-layout">
-              <div
-                className="status-donut"
-                style={{
-                  '--todo-share': `${totalTasks ? (todoTasks / totalTasks) * 100 : 0}%`,
-                  '--progress-share': `${totalTasks ? (progressTasks / totalTasks) * 100 : 0}%`,
-                  '--done-share': `${totalTasks ? (doneTasks / totalTasks) * 100 : 0}%`,
-                }}
-                role="img"
-                aria-label={`Task status: ${todoTasks} to do, ${progressTasks} in progress, ${doneTasks} completed`}
-              >
-                <div className="status-donut-center">
-                  <strong>{completion}%</strong>
-                  <span>Complete</span>
-                </div>
-              </div>
-
-              <div className="status-legend">
-                <div><span className="legend-dot todo-dot"></span><span>To do</span><strong>{todoTasks}</strong></div>
-                <div><span className="legend-dot progress-dot"></span><span>In progress</span><strong>{progressTasks}</strong></div>
-                <div><span className="legend-dot done-dot"></span><span>Completed</span><strong>{doneTasks}</strong></div>
-              </div>
-            </div>
-          </div>
-
-          <div className="analytics-card">
-            <div className="analytics-heading">
-              <div>
-                <span className="section-label">OVERVIEW</span>
-                <h3>Status by volume</h3>
-              </div>
-              <span className="analytics-caption">Live task mix</span>
-            </div>
-
-            <div className="bar-chart vertical-bar-chart" role="img" aria-label={`Task breakdown: ${todoTasks} to do, ${progressTasks} in progress, ${doneTasks} completed`}>
-              {[
-                { label: 'To do', value: todoTasks, fill: 'todo-fill', tone: 'todo-column' },
-                { label: 'In progress', value: progressTasks, fill: 'progress-fill', tone: 'progress-column' },
-                { label: 'Completed', value: doneTasks, fill: 'done-fill', tone: 'done-column' },
-              ].map((item) => (
-                <div className="vertical-bar-item" key={item.label}>
-                  <strong className="vertical-bar-value">{item.value}</strong>
-                  <div className="vertical-bar-track">
-                    <span className={`vertical-bar-fill ${item.tone}`} style={{ height: `${totalTasks ? Math.max(item.value / totalTasks * 100, item.value ? 8 : 0) : 0}%` }} />
-                  </div>
-                  <span className="vertical-bar-label">{item.label}</span>
-                  <small>{totalTasks ? Math.round(item.value / totalTasks * 100) : 0}%</small>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="tf-side-stack">
+          <article className="tf-panel tf-quick-panel"><div className="tf-panel-heading"><h2>⚡ Quick Add Task</h2></div>
+            <form onSubmit={quickAdd}><input value={quickTitle} onChange={e => setQuickTitle(e.target.value)} placeholder="What's your next task?" aria-label="New task title"/><div className="tf-quick-bottom"><span>◈ Priority: <b>Standard</b></span><button type="submit" disabled={!quickTitle.trim()}>Add Task <strong>＋</strong></button></div></form>
+          </article>
+          <article className="tf-panel tf-deadlines"><div className="tf-panel-heading"><h2>◷ Recent Tasks</h2><button onClick={() => navigate('/tasks')}>View All →</button></div>
+            {recent.length ? recent.slice(0,3).map((task,i) => <div className="tf-deadline-row" key={task.id}><i className={'deadline-dot d'+i}/><span>{task.title}</span><small>{task.status === 'DONE' ? 'Done' : task.status === 'IN_PROGRESS' ? 'In progress' : 'To do'}</small></div>) : <p className="tf-muted">Your latest tasks will appear here.</p>}
+          </article>
         </div>
       </section>
 
-      <section className="tasks-section">
-        <div className="section-heading tasks-heading">
-          <div>
-            <span className="section-label">
-              WORKSPACE
-            </span>
-
-            <h3>My Tasks</h3>
-          </div>
-
-          <button
-            type="button"
-            className="outline-action"
-            onClick={openCreateForm}
-          >
-            + Add Task
-          </button>
-        </div>
-
-        <div className="task-toolbar">
-          <div className="task-tools">
-            <input
-              className="task-search-input"
-              type="search"
-              placeholder="Search tasks..."
-              value={taskSearch}
-              onChange={(event) => setTaskSearch(event.target.value)}
-              aria-label="Search tasks"
-            />
-            <select
-              className="task-sort-select"
-              value={taskSort}
-              onChange={(event) => setTaskSort(event.target.value)}
-              aria-label="Sort tasks"
-            >
-              <option value="newest">Newest first</option>
-              <option value="title">Title A–Z</option>
-              <option value="completed">Completed first</option>
-            </select>
-          </div>
-          <div className="filters">
-            {FILTERS.map((item) => (
-              <button
-                key={item.key}
-                type="button"
-                className={`filter-chip ${
-                  filter === item.key ? 'active' : ''
-                }`}
-                onClick={() => setFilter(item.key)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          <span className="task-count">
-            {visibleTasks.length}{' '}
-            {visibleTasks.length === 1
-              ? 'task'
-              : 'tasks'}
-          </span>
-        </div>
-
-        {error && (
-          <div className="error-banner">
-            {error}
-          </div>
-        )}
-
-        {loading ? (
-          <div className="loading-state">
-            <div className="loading-spinner"></div>
-            <p>Loading your tasks...</p>
-          </div>
-        ) : visibleTasks.length === 0 ? (
-          <div className="empty-state enhanced-empty-state">
-            <div className="empty-icon">✓</div>
-
-            <h3>
-              {filter === 'ALL'
-                ? 'No tasks yet'
-                : `No ${
-                    FILTERS.find(
-                      (item) => item.key === filter
-                    )?.label.toLowerCase()
-                  } tasks`}
-            </h3>
-
-            <p>
-              Create a task and start organizing your
-              work.
-            </p>
-
-            <button
-              type="button"
-              className="hero-action"
-              onClick={openCreateForm}
-            >
-              + Create Task
-            </button>
-          </div>
-        ) : (
-          <div className="task-grid">
-            {visibleTasks.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                onEdit={openEditForm}
-                onDelete={handleDelete}
-                onToggleStatus={handleToggleStatus}
-              />
-            ))}
-          </div>
-        )}
+      <section className="tf-bottom">
+        <article className="tf-panel tf-kanban-preview">
+          <div className="tf-panel-heading"><h2>▦ Kanban Board</h2><button onClick={() => navigate('/kanban')}>View Board →</button></div>
+          <div className="tf-mini-columns">{columns.map(col => <div className={'tf-mini-column '+col.tone} key={col.key}><div className="tf-mini-title"><b>{col.title}</b><span>{tasks.filter(t => t.status === col.key).length}</span></div>
+            {tasks.filter(t => t.status === col.key).slice(0,3).map(task => <button className="tf-mini-task" key={task.id} onClick={() => {setEditingTask(task);setShowForm(true)}}><i/>{task.title}</button>)}
+            {!tasks.some(t => t.status === col.key) && <p className="tf-empty-column">No tasks yet</p>}
+            </div>)}</div>
+        </article>
+        <article className="tf-panel tf-activity"><div className="tf-panel-heading"><h2>⌁ Recent Activity</h2><button onClick={() => navigate('/tasks')}>View All →</button></div>
+          {recent.length ? recent.map((task,i) => <div className="tf-activity-row" key={task.id}><span className={'tf-activity-icon a'+i}>{task.status === 'DONE' ? '✓' : task.status === 'IN_PROGRESS' ? '↗' : '+'}</span><div><p>{activityText(task)} <b>“{task.title}”</b></p><small>{shortDate(task.updatedAt || task.createdAt) || 'Recently'}</small></div></div>) : <p className="tf-muted">Activity will appear as you work on tasks.</p>}
+        </article>
       </section>
-
-      <section className="quick-section">
-        <div className="section-heading">
-          <div>
-            <span className="section-label">
-              EXPLORE
-            </span>
-
-            <h3>Quick Sections</h3>
-          </div>
-        </div>
-
-        <div className="quick-grid">
-          <button
-            type="button"
-            className="quick-card"
-            onClick={() => navigate('/projects')}
-          >
-            <div className="quick-card-icon">▣</div>
-
-            <div>
-              <h4>Projects</h4>
-
-              <p>
-                Keep your projects organized in one
-                place.
-              </p>
-            </div>
-
-            <span className="quick-arrow">→</span>
-          </button>
-
-          <button
-            type="button"
-            className="quick-card"
-            onClick={() => navigate('/team')}
-          >
-            <div className="quick-card-icon">♙</div>
-
-            <div>
-              <h4>Team</h4>
-
-              <p>
-                View your team workspace and members.
-              </p>
-            </div>
-
-            <span className="quick-arrow">→</span>
-          </button>
-
-          <button
-            type="button"
-            className="quick-card"
-            onClick={() => navigate('/messages')}
-          >
-            <div className="quick-card-icon">◌</div>
-
-            <div>
-              <h4>Messages</h4>
-
-              <p>
-                Stay connected with your workspace.
-              </p>
-            </div>
-
-            <span className="quick-arrow">→</span>
-          </button>
-        </div>
-      </section>
-
-      <section className="productivity-section">
-        <div className="productivity-content">
-          <span className="section-label">
-            PRODUCTIVITY
-          </span>
-
-          <h3>
-            Stay focused. One task at a time.
-          </h3>
-
-          <p>
-            Small progress every day can turn into big
-            results. Keep your priorities clear and keep
-            moving forward.
-          </p>
-        </div>
-
-        <div className="productivity-progress">
-          <div
-            className="progress-circle"
-            style={{
-              '--progress': `${completion}%`,
-            }}
-          >
-            <span>{completion}%</span>
-          </div>
-
-          <small>Completion</small>
-        </div>
-      </section>
+      <div className="tf-footer-note"><span className={connected ? 'is-live' : ''}/> {connected ? 'Live updates connected' : 'Syncing workspace'} <span>Made for focused work ✦</span></div>
     </div>
   </main>
-
-  {showForm && (
-    <TaskForm
-      initialTask={editingTask}
-      onSubmit={handleSubmit}
-      onCancel={() => {
-        setShowForm(false)
-        setEditingTask(null)
-      }}
-    />
-  )}
+  {showForm && <TaskForm initialTask={editingTask} onSubmit={saveTask} onCancel={() => {setShowForm(false);setEditingTask(null)}}/>}
 </div>
-
-)
 }
