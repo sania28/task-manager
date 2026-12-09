@@ -299,7 +299,7 @@ return ( <div className="app-layout"> <Sidebar />
             <div className="analytics-heading">
               <div>
                 <span className="section-label">TASK INSIGHTS</span>
-                <h3>Task status</h3>
+                <h3>Progress ring</h3>
               </div>
               <span className="analytics-caption">{totalTasks} total</span>
             </div>
@@ -333,24 +333,26 @@ return ( <div className="app-layout"> <Sidebar />
             <div className="analytics-heading">
               <div>
                 <span className="section-label">OVERVIEW</span>
-                <h3>Task breakdown</h3>
+                <h3>Status by volume</h3>
               </div>
-              <span className="analytics-caption">By status</span>
+              <span className="analytics-caption">Live task mix</span>
             </div>
 
-            <div className="bar-chart">
-              <div className="bar-row">
-                <div className="bar-label"><span>To do</span><strong>{todoTasks}</strong></div>
-                <div className="bar-track"><span className="bar-fill todo-fill" style={{ width: `${totalTasks ? (todoTasks / totalTasks) * 100 : 0}%` }} /></div>
-              </div>
-              <div className="bar-row">
-                <div className="bar-label"><span>In progress</span><strong>{progressTasks}</strong></div>
-                <div className="bar-track"><span className="bar-fill progress-fill" style={{ width: `${totalTasks ? (progressTasks / totalTasks) * 100 : 0}%` }} /></div>
-              </div>
-              <div className="bar-row">
-                <div className="bar-label"><span>Completed</span><strong>{doneTasks}</strong></div>
-                <div className="bar-track"><span className="bar-fill done-fill" style={{ width: `${totalTasks ? (doneTasks / totalTasks) * 100 : 0}%` }} /></div>
-              </div>
+            <div className="bar-chart vertical-bar-chart" role="img" aria-label={`Task breakdown: ${todoTasks} to do, ${progressTasks} in progress, ${doneTasks} completed`}>
+              {[
+                { label: 'To do', value: todoTasks, fill: 'todo-fill', tone: 'todo-column' },
+                { label: 'In progress', value: progressTasks, fill: 'progress-fill', tone: 'progress-column' },
+                { label: 'Completed', value: doneTasks, fill: 'done-fill', tone: 'done-column' },
+              ].map((item) => (
+                <div className="vertical-bar-item" key={item.label}>
+                  <strong className="vertical-bar-value">{item.value}</strong>
+                  <div className="vertical-bar-track">
+                    <span className={`vertical-bar-fill ${item.tone}`} style={{ height: `${totalTasks ? Math.max(item.value / totalTasks * 100, item.value ? 8 : 0) : 0}%` }} />
+                  </div>
+                  <span className="vertical-bar-label">{item.label}</span>
+                  <small>{totalTasks ? Math.round(item.value / totalTasks * 100) : 0}%</small>
+                </div>
+              ))}
             </div>
           </div>
         </div>
